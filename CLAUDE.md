@@ -114,6 +114,20 @@ Phases:
      unanswered. A reply alone doesn't bring a maintainer back; other
      maintainers (botantony, daeho-ro, MikeMcQuaid) do join threads
      SMillerDev started, so asking another maintainer is normal.
+   - Whom to ask (2026-11-28), one at a time, not several at once:
+     - For a notability exception: chenrui333, the only maintainer seen
+       waiving on distribution packaging (xwpe, #288898). Otherwise "feel
+       free to raise again once notability is met" (#312357), and
+       cozyvalues-gen's direct waiver request to them went unanswered.
+     - For the bundling route (no exception): botantony, the most frequent
+       new-formula approver, who approved dnswire. Strict on notability
+       (#287788, #288047, #296765), which bundling avoids.
+     - Not daeho-ro for an exception: they post a standard notability
+       rejection on many PRs (10+ since July), though they approved
+       tinyframe and dnswire and are fine for code review.
+     - For a policy question (bundling or an mrbuild formula?): p-linnane
+       wrote the shared package acceptance policy (July 2026; later edits
+       by bevanjkay). A bigger ask; only if the first answer is unsure.
    - Bundling trade-offs: no exception needed, since vnlog, mrgingham and
      mrcal each meet 75 stars, and `./mrbuild` is how the formulae already
      build. But a new mrbuild release means bumping three formulae, and
