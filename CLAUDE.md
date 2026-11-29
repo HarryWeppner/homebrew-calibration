@@ -87,11 +87,33 @@ Phases:
      to 11-28, botantony approved 41, chenrui333 13, daeho-ro 12,
      SMillerDev 4. chenrui333 waived notability for xwpe (#288898) because
      other distributions ship it.
-   - Precedent: SMillerDev authored tinyframe (#318714, 4 stars) and
-     dnswire (#318715, 9 stars) in October 2026 and skipped notability
-     because Debian packages them ("should be fine for us"). Both are
-     dependencies of `packetq`, which was already in core; mrbuild's
-     dependents aren't yet.
+   - Precedent: SMillerDev authored tinyframe (#318714) and dnswire
+     (#318715) on 2026-10-15 and skipped notability because Debian packages
+     them ("should be fine for us"). Their canonical Codeberg repos have 0
+     stars (the GitHub ones are archived), and Repology lists only Debian,
+     its derivatives and yacp: weaker than mrbuild. They were added because
+     the 1.8.0 autobump of `packetq` (#318473) failed on a missing
+     `libdnswire`; all three merged within two days. packetq itself came in
+     2017 (#14801, by a first-time contributor) as an 18-line formula with
+     no dependencies, and needed nothing from Homebrew until 1.8.0. So
+     the order was: notable tool first, self-contained; its new libraries
+     years later, waived as dependencies of a core formula. The same order
+     here: vnlog, mrgingham and mrcal first with mrbuild (and libdogleg)
+     bundled, then optionally mrbuild and libdogleg as formulae, in
+     tinyframe's position. 2017's review standard isn't today's, though.
+   - Stalled reviews are common. Of 184 new-formula PRs since 2026-05-01
+     that SMillerDev commented on, 12 were stale-closed after the
+     contributor answered and no maintainer came back (about 9 with the
+     ball clearly on Homebrew's side). The closest to ours: cozyvalues-gen
+     (#284648) asked chenrui333 for a notability waiver, got code review
+     from daeho-ro but no answer on the waiver, and was stale-closed; and
+     mathjax (#299582), where SMillerDev said "a resource might work just
+     as well… only a formula if users want it, or if multiple formulae
+     need it", which supports bundling until the dependents are in core.
+     workerd (#318062) asked "anything actionable?" on 11-12 and is still
+     unanswered. A reply alone doesn't bring a maintainer back; other
+     maintainers (botantony, daeho-ro, MikeMcQuaid) do join threads
+     SMillerDev started, so asking another maintainer is normal.
    - Bundling trade-offs: no exception needed, since vnlog, mrgingham and
      mrcal each meet 75 stars, and `./mrbuild` is how the formulae already
      build. But a new mrbuild release means bumping three formulae, and
