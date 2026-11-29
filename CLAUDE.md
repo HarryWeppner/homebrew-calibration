@@ -67,7 +67,7 @@ Phases:
    triples for the repo owner). Disclose the AI use in the PR, and answer
    reviewers personally, per Homebrew's AI policy: don't draft replies to
    maintainers. Non-maintainers may have one AI-assisted PR open at a time,
-   so the formulae go one PR after another. Status on 2026-11-28:
+   so the formulae go one PR after another. Status on 2026-11-29:
    - #323321 (all five in one PR, 2026-11-04) is closed. SMillerDev asked
      for separate PRs, and said that being packaged by several Linux
      distributions waives notability.
@@ -77,11 +77,15 @@ Phases:
      actually part of the distro'" and suggested a personal tap. Harry
      proposed (11-06) bundling mrbuild as a build-only resource in vnlog,
      mrgingham and mrcal, and libdogleg in mrcal, and asked again (11-14)
-     for an exception or that. No maintainer reply since 11-05, though
-     SMillerDev is active daily elsewhere.
+     for an exception or that. On 11-29 he posted the dependency graph
+     and argued for the standalone mrbuild formula after all (three
+     bundled copies could drift apart), as a dependency of the vnlog,
+     mrgingham and mrcal PRs, which all meet notability. No maintainer
+     reply since 11-05, though SMillerDev is active daily elsewhere; no
+     reviews, and CI still fails only the audit (Linux arm64).
    - homebrew-core's stale workflow labels a PR after 21 days without
      activity and closes it 7 days later; any comment or push resets it.
-     From 11-14 that's about 12-05 and 12-12. Don't rebase just to reset
+     From 11-29 that's about 12-20 and 12-27. Don't rebase just to reset
      it: there's no conflict, and it reruns CI that fails the same audit.
    - Most new formulae are approved by others: of 83 merged in the 30 days
      to 11-28, botantony approved 41, chenrui333 13, daeho-ro 12,
