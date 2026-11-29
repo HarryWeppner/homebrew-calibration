@@ -63,18 +63,52 @@ Phases:
    `brew audit --strict --new --online` passes, and `brew
    update-python-resources --print-only` reproduces mrgingham's and mrcal's
    PyPI resources (2026-11-03). The tap's audit doesn't check notability.
-3. **homebrew-core.** One PR, one commit per formula in the order above,
-   submitted by Harry (not Dima: the notability bar triples for the repo
-   owner). Disclose the AI use in the PR, and answer reviewers personally,
-   per Homebrew's AI policy.
+3. **homebrew-core.** Submitted by Harry (not Dima: the notability bar
+   triples for the repo owner). Disclose the AI use in the PR, and answer
+   reviewers personally, per Homebrew's AI policy: don't draft replies to
+   maintainers. Non-maintainers may have one AI-assisted PR open at a time,
+   so the formulae go one PR after another. Status on 2026-11-28:
+   - #323321 (all five in one PR, 2026-11-04) is closed. SMillerDev asked
+     for separate PRs, and said that being packaged by several Linux
+     distributions waives notability.
+   - #323674 (mrbuild 1.22, 2026-11-05) is open, blocked only by the
+     notability audit (its single CI failure). SMillerDev answered the
+     distribution list with "That's Debian, Debian, Debian and 'not
+     actually part of the distro'" and suggested a personal tap. Harry
+     proposed (11-06) bundling mrbuild as a build-only resource in vnlog,
+     mrgingham and mrcal, and libdogleg in mrcal, and asked again (11-14)
+     for an exception or that. No maintainer reply since 11-05, though
+     SMillerDev is active daily elsewhere.
+   - homebrew-core's stale workflow labels a PR after 21 days without
+     activity and closes it 7 days later; any comment or push resets it.
+     From 11-14 that's about 12-05 and 12-12. Don't rebase just to reset
+     it: there's no conflict, and it reruns CI that fails the same audit.
+   - Most new formulae are approved by others: of 83 merged in the 30 days
+     to 11-28, botantony approved 41, chenrui333 13, daeho-ro 12,
+     SMillerDev 4. chenrui333 waived notability for xwpe (#288898) because
+     other distributions ship it.
+   - Precedent: SMillerDev authored tinyframe (#318714, 4 stars) and
+     dnswire (#318715, 9 stars) in October 2026 and skipped notability
+     because Debian packages them ("should be fine for us"). Both are
+     dependencies of `packetq`, which was already in core; mrbuild's
+     dependents aren't yet.
+   - Bundling trade-offs: no exception needed, since vnlog, mrgingham and
+     mrcal each meet 75 stars, and `./mrbuild` is how the formulae already
+     build. But a new mrbuild release means bumping three formulae, and
+     libdogleg is a shared library, so bundling it in mrcal means
+     installing it in mrcal's `libexec` and finding it by rpath; prototype
+     that in the tap first. A bundled `make-pod-from-help` keeps its
+     `#!/usr/bin/perl` shebang unless each formula rewrites it.
 
-Notability (30 forks, 30 watchers or 75 stars; 90/90/225 for self-submission),
-2026-10-23: mrcal 332 stars and 35 forks, vnlog 174 stars, mrgingham 73 stars
-(16 forks, just short), libdogleg 24 stars, mrbuild 9 stars. libdogleg and
-mrbuild need an exception, argued as required dependencies of mrcal; mrgingham
-may too. GL_image_display (for `--viz stereo`) has 2 stars, 0 forks and 1
-watcher (2026-11-03), so it waits for a follow-up PR rather than adding a
-fourth exception to the first one.
+Notability (30 forks, 30 watchers or 75 stars; 90/90/225 for self-submission;
+the audit fails only if all three are short, and "watchers" is GitHub's
+`subscribers_count`), 2026-11-28: mrcal 343 stars and 36 forks, vnlog 179
+stars, mrgingham 78 stars (over the line since November), libdogleg 28 stars,
+15 forks and 3 watchers, mrbuild 15 stars, 4 forks and 2 watchers. Repology
+lists libdogleg and mrbuild only in Debian, Debian derivatives and the AUR;
+vnlog is also in GNU Guix. So libdogleg and mrbuild need an exception or
+bundling. GL_image_display (for `--viz stereo`) has 2 stars, 0 forks and 1
+watcher (2026-11-03), so it waits for a follow-up PR.
 
 ## Versions, patches and sources
 
