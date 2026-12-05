@@ -24,7 +24,6 @@ class Mrcal < Formula
   end
 
   depends_on "cython" => :build
-  depends_on "harryweppner/calibration/mrbuild" => :build
   depends_on "meson" => :build
   depends_on "ninja" => :build
   depends_on "pkgconf" => :build
@@ -32,7 +31,6 @@ class Mrcal < Formula
   depends_on "re2c" => :build
   depends_on "geos"
   depends_on "gnuplot"
-  depends_on "harryweppner/calibration/libdogleg"
   depends_on "harryweppner/calibration/mrgingham"
   depends_on "harryweppner/calibration/vnlog"
   depends_on "jpeg-turbo"
@@ -58,10 +56,36 @@ class Mrcal < Formula
                 extra_packages:   %w[numpysane gnuplotlib pyyaml shapely meson-python pyproject-metadata],
                 exclude_packages: %w[numpy packaging meson]
 
+  # Build-only Makefile fragments and make-pod-from-help, staged as ./mrbuild
+  resource "mrbuild" do
+    url "https://github.com/dkogan/mrbuild/archive/refs/tags/v1.22.tar.gz"
+    sha256 "a622adac0a4184dbf7374c114337f6699e1ec4691fb35ec3105f66f6aeb18fd2"
+
+    livecheck do
+      url :url
+      regex(/^v?(\d+(?:\.\d+)+)$/i)
+    end
+  end
+
+  # Vendored: libdogleg isn't in Homebrew
+  resource "libdogleg" do
+    url "https://github.com/dkogan/libdogleg/archive/refs/tags/v0.18.tar.gz"
+    sha256 "d97ef0c149463f84e9bd40c8852da444605a38bac432b5b2774de3dd15180bab"
+
+    livecheck do
+      url :url
+      regex(/^v?(\d+(?:\.\d+)+)$/i)
+    end
+  end
+
   resource "stb" do
     url "https://github.com/nothings/stb/archive/2c980bb59875b0d32144a71867fbdebb2f77cd20.tar.gz"
     version "2026-08-02"
     sha256 "9a955b1b49a4410088a2e0ee2a9c057c3c907d0c1d75454144cb980aca0ba515"
+
+    livecheck do
+      skip "No releases; pinned to a commit"
+    end
   end
 
   resource "numpysane" do
@@ -84,7 +108,6 @@ class Mrcal < Formula
     sha256 "e8865e553d874a1ec4a032057ea81fca9def37b188cd8fb550af3b3480b3f88c"
   end
 
-  # Only to build shapely
   resource "meson-python" do
     url "https://files.pythonhosted.org/packages/b4/40/343ae23722d5d66a7b94b752d1b194202640995296379333b274b1860871/meson_python-0.22.1.tar.gz"
     sha256 "52c88628b0e5671592dc2306613fb5f6f3615fd24def059b9894f143b7f9a139"
@@ -121,12 +144,42 @@ class Mrcal < Formula
     with_env(PYTHONPATH: build_pythonpath.join(":")) do
       venv.pip_install %w[pyyaml shapely].map { |r| resource(r) }, build_isolation: false
     end
-    (libexec/site_packages/"homebrew-mrcal.pth").write "#{opt_prefix/site_packages}\n"
+    (libexec/site_packages/"homebrew-mrcal.pth").write "#{opt_prefix}/#{site_packages}\n"
 
     # Each project's choose_mrbuild.mk uses ./mrbuild if it exists
-    mrbuild = formula_opt_include("harryweppner/calibration/mrbuild")/"mrbuild"
-    (buildpath/"mrbuild").install_symlink mrbuild.children
-    (buildpath/"mrbuild").install_symlink formula_opt_bin("harryweppner/calibration/mrbuild") => "bin"
+    (buildpath/"mrbuild").install resource("mrbuild")
+    # make-pod-from-help says #!/usr/bin/perl; use the Perl on the PATH
+    inreplace buildpath/"mrbuild/bin/make-pod-from-help", %r{\A#!/usr/bin/perl}, "#!/usr/bin/env perl"
+
+    # libdogleg, built with its own Makefile and installed into a scratch root
+    # (mrbuild's install rewrites rpaths under all of DESTDIR, so not into
+    # libexec, which holds the venv). Only its library goes in libexec/lib,
+    # private to mrcal, which finds it by rpath. sample is for the checks.
+    dogleg = resource("libdogleg")
+    dogleg_root = buildpath/"libdogleg-root"
+    dogleg_args = %W[
+      VERSION=#{dogleg.version}
+      USE_DEBIAN_PATHS=
+      DESTDIR=#{dogleg_root}
+      INSTALL_ROOT_LIB=/lib
+      INSTALL_ROOT_INCLUDE=/include
+      DIST_MAN=
+      BIN_SOURCES=sample.c
+    ]
+    dogleg.stage do
+      ln_s buildpath/"mrbuild", "mrbuild"
+      system "make", *dogleg_args
+      %w[sparse dense dense-products-packed-upper dense-products-unpacked].each do |mode|
+        system "./sample", "--check", mode
+      end
+      system "make", "install", *dogleg_args
+    end
+    # Copy, keeping the symlinks: Pathname#install moves symlinks with mv,
+    # which fails across filesystems on SELinux hosts
+    (libexec/"lib").mkpath
+    cp_r (dogleg_root/"lib").children, libexec/"lib", dereference_root: false
+    ENV.append "CFLAGS", "-I#{dogleg_root}/include"
+    ENV.append "LDFLAGS", "-L#{libexec}/lib -Wl,-rpath,#{libexec}/lib"
 
     (buildpath/"stb/stb").install resource("stb").files("stb_image.h")
     ENV.append "CFLAGS", "-I#{buildpath}/stb"
@@ -153,7 +206,7 @@ class Mrcal < Formula
     system "make", "install", *args
 
     rewrite_shebang python_shebang_rewrite_info(libexec/"bin/python"), *bin.children
-    (prefix/site_packages/"homebrew-mrcal-deps.pth").write "#{opt_libexec/site_packages}\n"
+    (prefix/site_packages/"homebrew-mrcal-deps.pth").write "#{opt_libexec}/#{site_packages}\n"
 
     # On macOS, mrbuild deletes the @loader_path rpaths it linked with. Point
     # the extension modules at lib.
