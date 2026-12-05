@@ -18,6 +18,11 @@ as its own formula, in dependency order:
 4. **mrgingham**: needs OpenCV.
 5. **mrcal**: the C library, the Python package and the `mrcal-*` tools.
 
+mrbuild and libdogleg fall short of homebrew-core's notability bar, so since
+2026-12-05 the tap has three formulae: vnlog, mrgingham and mrcal. mrbuild is
+a build-only resource in all three, and libdogleg is vendored in mrcal (phase
+3). They come back as formulae only if homebrew-core grants an exception.
+
 This tap is the proving ground until then. A formula is done when:
 
 - `brew install --build-from-source` succeeds;
@@ -32,7 +37,7 @@ Phases:
 
 1. **Upstream fixes and releases.** homebrew-core forbids downstream-only
    patches and builds only from tags. Done on 2026-11-03: every fix the tap
-   carried is in a release, and the tap builds all five from release
+   carried is in a release, and the tap built all five from release
    tarballs with no patches and no mrbuild workarounds.
    - mrbuild v1.22 (= master 1cf4d70): macOS names 3c964ff, Linux rpaths
      8a5c059, native-is-not-cross 252b31d and e92a044, numpy fallback
@@ -59,13 +64,12 @@ Phases:
      prototype; pyfltk 1.4.5.0 doesn't build with SWIG 4.5, and
      GL_image_display needs `-lstb` and `-lX11` fixes and probably an
      OpenGL 3.3 core context on macOS. Reported to Dima on 2026-11-03.
-2. **The tap.** Five formulae on release tarballs, CI on the full matrix.
-   `brew audit --strict --new --online` passes, and `brew
-   update-python-resources --print-only` reproduces mrgingham's and mrcal's
-   PyPI resources (2026-11-03). `--print-only` returns before the check
-   that refuses non-PyPI resources without a `livecheck`, so the real
-   command has never run on mrcal on `main` (stb); tap PR #8 fixes that.
-   The tap's audit doesn't check notability.
+2. **The tap.** Three formulae on release tarballs since 2026-12-05 (five
+   until then), CI on the full matrix. `brew audit --strict --new --online`
+   passes, and `brew update-python-resources` runs on mrgingham and mrcal.
+   Before tap PR #8 it had only ever run with `--print-only`, which returns
+   before the check that refuses non-PyPI resources without a `livecheck`
+   (mrcal's stb). The tap's audit doesn't check notability.
 3. **homebrew-core.** Submitted by Harry (not Dima: the notability bar
    triples for the repo owner). Disclose the AI use in the PR, and answer
    reviewers personally, per Homebrew's AI policy: don't draft replies to
@@ -138,9 +142,9 @@ Phases:
    - Bundling trade-offs: no exception needed, since vnlog, mrgingham and
      mrcal each meet 75 stars, and `./mrbuild` is how the formulae already
      build. But a new mrbuild release means bumping three formulae.
-   - Bundling works (2026-12-05): tap PR #8 (branch `bundled-deps`, draft,
-     not merged or published) has three formulae, vnlog, mrgingham and
-     mrcal, and deletes the mrbuild and libdogleg formulae. test-bot run
+   - Bundling works (2026-12-05): tap PR #8, merged and published that day,
+     made the tap three formulae, vnlog, mrgingham and mrcal, and deleted
+     the mrbuild and libdogleg formulae. test-bot run
      47558980765 is green on all four platforms with no ignored steps:
      each formula built from source, passed `brew linkage --test
      --strict` from its bottle, and passed `brew test`. So vnlog can go to
@@ -202,15 +206,17 @@ same tools as Podman images:
 - `patches/NAME/*.patch` holds the fixes.
 - `.cache/src/NAME/` holds exported, patched sources, handy for grepping.
 
-The tap's versions in November 2026, all release tags:
+The tap's versions in December 2026, all release tags:
 
-| Source | Version |
-|---|---|
-| mrbuild | v1.22 |
-| libdogleg | v0.18 |
-| vnlog | v1.45 |
-| mrgingham | v1.29 |
-| mrcal | v2.5.3 |
+| Source | Version | In the tap |
+|---|---|---|
+| mrbuild | v1.22 | resource in vnlog, mrgingham and mrcal |
+| libdogleg | v0.18 | resource in mrcal |
+| vnlog | v1.45 | formula |
+| mrgingham | v1.29 | formula |
+| mrcal | v2.5.3 | formula |
+
+A new mrbuild release means bumping its resource in all three formulae.
 
 calibration-containers' pins date from October 2026 and are older.
 Upstream's macOS wheel build is a working recipe for the macOS dependencies:
@@ -218,18 +224,19 @@ Upstream's macOS wheel build is a working recipe for the macOS dependencies:
 
 ## Findings that shape the formulae
 
-- **mrbuild** is build-only Makefile fragments plus `make-pod-from-help`. Its
-  formula installs them as Debian does, in `include/mrbuild` and `bin`. The
-  others depend on it at build time and symlink it into `./mrbuild`, which
+- **mrbuild** is build-only Makefile fragments plus `make-pod-from-help`. Each
+  formula stages its release tarball as a `resource` in `./mrbuild`, which
   every project's `choose_mrbuild.mk` checks first (newer ones also look in
-  `$(HOMEBREW_PREFIX)/include/mrbuild`).
+  `$(HOMEBREW_PREFIX)/include/mrbuild`). Until 2026-12-05 it was a formula
+  that installed them as Debian does, in `include/mrbuild` and `bin`.
 - **Install paths.** Pass mrbuild's `INSTALL_ROOT_*` and `DESTDIR` explicitly.
   The Linux defaults guess Debian or Fedora layouts (`USRLIB`).
   - Set `INSTALL_ROOT_PY3_MODULES`. mrbuild up to v1.21 took
     `PY3_MODULE_PATH` from `distutils`, which Python 3.12+ lacks; v1.22
     falls back to `sysconfig` (eeba340).
-  - Install libdogleg's header as `include/dogleg.h` (`INSTALL_ROOT_INCLUDE`),
-    since mrcal does `#include <dogleg.h>`.
+  - mrcal does `#include <dogleg.h>`, so its build gets `-I` on the include
+    directory of libdogleg's scratch install root (`INSTALL_ROOT_INCLUDE`);
+    only the library is installed (phase 3).
   - Pass `VERSION=#{version}`: mrbuild reads the version from git or
     `debian/changelog`, and a release tarball has neither.
   - Pass `USE_DEBIAN_PATHS=` (empty). It stops mrbuild calling
@@ -283,10 +290,12 @@ Upstream's macOS wheel build is a working recipe for the macOS dependencies:
   In a formula build Homebrew's pkg-config can't see the host's OpenCV 4, so
   it finds 5.
   - opencv 5.1.0 (December 2026) renamed its libraries' sonames from `.500`
-    to `.501`. The published mrgingham 1.29 bottles link `.500`: `brew
-    test` fails with "libopencv_imgcodecs.so.500: cannot open shared
-    object file". Rebuilding fixes it (#8's bottles would); on `main` it
-    needs a `revision` bump and new bottles. Not done as of 2026-12-05.
+    to `.501`. mrgingham's first 1.29 bottles linked `.500`, and `brew test`
+    failed with "libopencv_imgcodecs.so.500: cannot open shared object
+    file". The `rebuild 1` bottles from tap PR #8 link `.501`. A bottle
+    rebuild doesn't make `brew upgrade` reinstall (only a version or
+    revision change does), so an older install needs `brew reinstall`.
+    The next soname change needs a rebuild again.
   - `opencv5.pc` lists every module. Link with `-Wl,--as-needed` (Linux) or
     `-Wl,-dead_strip_dylibs` (macOS) to keep the five that mrgingham uses.
 - **stb** isn't in Homebrew. It's header-only, so use a pinned `resource`.
@@ -357,8 +366,8 @@ Upstream's macOS wheel build is a working recipe for the macOS dependencies:
 - **livecheck.** With no `livecheck` block, livecheck matches every git tag.
   mrcal's `2023-07-26--triangulated-features-merged` tag then sorts as newer
   than 2.5.2, so autobump would open bogus PRs. mrgingham and mrcal restrict
-  livecheck to `vX.Y[.Z]` tags. All five formulae use tag URLs now, so
-  autobump can bump them. Its PRs fail with "HOMEBREW_GITHUB_API_TOKEN
+  livecheck to `vX.Y[.Z]` tags, as do the bundled mrbuild and libdogleg
+  resources. All three formulae use tag URLs now, so autobump can bump them. Its PRs fail with "HOMEBREW_GITHUB_API_TOKEN
   credentials do not have sufficient scope" (cause unconfirmed).
 - **mrcal's tests.** `make test-nosampling` takes about a minute, so the
   build runs it. It needs zsh (a build dependency on Linux).
@@ -426,14 +435,32 @@ brew linkage harryweppner/calibration/NAME
 - To work on another branch while the tap checkout stays on `main` (for
   installs), use a `git worktree`; `brew style` takes file paths.
 - macOS can't be tested locally. Open a PR: `.github/workflows/tests.yml`
-  runs `brew test-bot` on GitHub's macOS and Linux runners (about 30 and 55
-  minutes for all four formulae). test-bot only builds formulae that a PR
-  changes. On a platform where a formula has no bottle yet, test-bot ignores
-  its failed build and the job still shows green ("1 failed step ignored!"),
-  so check the job's annotations, not just the check mark. To publish a green
-  PR's bottles, run the `publish.yml` workflow
-  with its number; `brew pr-pull` pushes to `main` and closes the PR, then
-  `git pull` here.
+  runs `brew test-bot` on GitHub's macOS and Linux runners (about 25
+  minutes for all three formulae, on 2026-12-05). test-bot only builds
+  formulae that a PR changes. On a platform where a formula has no bottle
+  yet, test-bot ignores its failed build and the job still shows green ("1
+  failed step ignored!"), so check the job's annotations, not just the check
+  mark.
+- Publishing a green PR's bottles. The `mainline` ruleset (since 2026-11-03)
+  requires a PR for `main` and lets only the admin role bypass it; the
+  built-in GitHub Actions app can't be added to the bypass list on a
+  personal-account repository (422, "must be part of the ruleset source or
+  owner organization"). So `publish.yml` uploads the bottles to the
+  releases, then fails at its push. Finish locally, as on 2026-12-05 for
+  #8:
+  1. `gh workflow run publish.yml -f pull_request=N` (uploads the bottles).
+  2. `HOMEBREW_GITHUB_API_TOKEN=$(gh auth token) brew pr-pull --no-upload
+     --tap=harryweppner/calibration N` applies the PR's commits on `main`.
+     On 2026-12-05 it stopped there, without an error and without the
+     bottle commits.
+  3. If so: `gh run download <tests.yml run id>` and, per formula, `brew
+     bottle --merge --write <its four .bottle.json>`, which commits "NAME:
+     update VERSION bottle.".
+  4. `brew fetch --force-bottle` checks the new bottle blocks against the
+     uploaded files.
+  5. `git push origin main` from Harry's account (admin bypass). The PR's
+     commits say "Closes #N", so the push closes it. Then `brew developer
+     off`.
 
 ## Conventions
 
