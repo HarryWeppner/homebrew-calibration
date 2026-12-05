@@ -23,7 +23,6 @@ class Mrgingham < Formula
     sha256 cellar: :any, x86_64_linux:  "edeb17a25b6e0c60ea21fdfbe987dc6bc2ddbe6eed80476f52dcc98734a8ddfd"
   end
 
-  depends_on "harryweppner/calibration/mrbuild" => :build
   depends_on "pkgconf" => :build
   depends_on "python-setuptools" => :build
   depends_on "numpy"
@@ -43,14 +42,25 @@ class Mrgingham < Formula
                 extra_packages:   %w[numpysane gnuplotlib],
                 exclude_packages: %w[numpy packaging]
 
-  resource "numpysane" do
-    url "https://files.pythonhosted.org/packages/16/3e/9ff84572ceb48c1c5ce08000192d13c2f904a650fb34a876e3f7f83acf79/numpysane-0.45.tar.gz"
-    sha256 "caebeccc2c92d373ee3d850f45d7724cab1067e912efe8a8fa54167f5d1b4a82"
+  # Build-only Makefile fragments and make-pod-from-help, staged as ./mrbuild
+  resource "mrbuild" do
+    url "https://github.com/dkogan/mrbuild/archive/refs/tags/v1.22.tar.gz"
+    sha256 "a622adac0a4184dbf7374c114337f6699e1ec4691fb35ec3105f66f6aeb18fd2"
+
+    livecheck do
+      url :url
+      regex(/^v?(\d+(?:\.\d+)+)$/i)
+    end
   end
 
   resource "gnuplotlib" do
     url "https://files.pythonhosted.org/packages/88/81/24068edcc7b383d776dedc7509aec1352abd6746c3448b3761668cb56738/gnuplotlib-0.47.tar.gz"
     sha256 "35ad06a4adf16dba0e4be0f74615e7beb6b8e0358c4cf5c0f98fef85bc46aac8"
+  end
+
+  resource "numpysane" do
+    url "https://files.pythonhosted.org/packages/16/3e/9ff84572ceb48c1c5ce08000192d13c2f904a650fb34a876e3f7f83acf79/numpysane-0.45.tar.gz"
+    sha256 "caebeccc2c92d373ee3d850f45d7724cab1067e912efe8a8fa54167f5d1b4a82"
   end
 
   def python3
@@ -62,13 +72,13 @@ class Mrgingham < Formula
     # gnuplotlib. The venv sees numpy, vnlog and packaging in Homebrew's
     # site-packages.
     venv = virtualenv_create(libexec, python3)
-    venv.pip_install resources, build_isolation: false
+    venv.pip_install %w[numpysane gnuplotlib].map { |r| resource(r) }, build_isolation: false
     rewrite_shebang python_shebang_rewrite_info(libexec/"bin/python"), "mrgingham-observe-pixel-uncertainty"
 
     # Each project's choose_mrbuild.mk uses ./mrbuild if it exists
-    mrbuild = formula_opt_include("harryweppner/calibration/mrbuild")/"mrbuild"
-    (buildpath/"mrbuild").install_symlink mrbuild.children
-    (buildpath/"mrbuild").install_symlink formula_opt_bin("harryweppner/calibration/mrbuild") => "bin"
+    (buildpath/"mrbuild").install resource("mrbuild")
+    # make-pod-from-help says #!/usr/bin/perl; use the Perl on the PATH
+    inreplace buildpath/"mrbuild/bin/make-pod-from-help", %r{\A#!/usr/bin/perl}, "#!/usr/bin/env perl"
 
     # mrgingham-rotate-corners parses its options with GNU getopt; macOS's has no long options
     if OS.mac?
