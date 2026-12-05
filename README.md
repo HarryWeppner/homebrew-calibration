@@ -5,8 +5,8 @@ Kogan, for macOS (Apple Silicon) and Homebrew on Linux:
 
 - [vnlog](https://github.com/dkogan/vnlog): the text-table tools and libraries
 - [mrgingham](https://github.com/dkogan/mrgingham): the chessboard corner finder
-- [mrcal](https://github.com/dkogan/mrcal): the calibration solver and tools
-- [libdogleg](https://github.com/dkogan/libdogleg): the optimizer mrcal uses
+- [mrcal](https://github.com/dkogan/mrcal): the calibration solver and tools,
+  with its optimizer, [libdogleg](https://github.com/dkogan/libdogleg), built in
 
 Bottles are published for Apple Silicon Macs (macOS 26) and x86_64 Linux;
 elsewhere the formulae build from source. The versions and patches track the
