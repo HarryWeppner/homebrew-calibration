@@ -62,7 +62,10 @@ Phases:
 2. **The tap.** Five formulae on release tarballs, CI on the full matrix.
    `brew audit --strict --new --online` passes, and `brew
    update-python-resources --print-only` reproduces mrgingham's and mrcal's
-   PyPI resources (2026-11-03). The tap's audit doesn't check notability.
+   PyPI resources (2026-11-03). `--print-only` returns before the check
+   that refuses non-PyPI resources without a `livecheck`, so the real
+   command has never run on mrcal on `main` (stb); tap PR #8 fixes that.
+   The tap's audit doesn't check notability.
 3. **homebrew-core.** Submitted by Harry (not Dima: the notability bar
    triples for the repo owner). Disclose the AI use in the PR, and answer
    reviewers personally, per Homebrew's AI policy: don't draft replies to
@@ -134,11 +137,51 @@ Phases:
        by bevanjkay). A bigger ask; only if the first answer is unsure.
    - Bundling trade-offs: no exception needed, since vnlog, mrgingham and
      mrcal each meet 75 stars, and `./mrbuild` is how the formulae already
-     build. But a new mrbuild release means bumping three formulae, and
-     libdogleg is a shared library, so bundling it in mrcal means
-     installing it in mrcal's `libexec` and finding it by rpath; prototype
-     that in the tap first. A bundled `make-pod-from-help` keeps its
-     `#!/usr/bin/perl` shebang unless each formula rewrites it.
+     build. But a new mrbuild release means bumping three formulae.
+   - Bundling works (2026-12-05): tap PR #8 (branch `bundled-deps`, draft,
+     not merged or published) has three formulae, vnlog, mrgingham and
+     mrcal, and deletes the mrbuild and libdogleg formulae. test-bot run
+     47558980765 is green on all four platforms with no ignored steps:
+     each formula built from source, passed `brew linkage --test
+     --strict` from its bottle, and passed `brew test`. So vnlog can go to
+     homebrew-core self-contained. What it takes:
+     - mrbuild 1.22 is a `resource` staged as `./mrbuild`. vnlog never runs
+       `make-pod-from-help`; mrgingham and mrcal `inreplace` its shebang to
+       `#!/usr/bin/env perl`. `rewrite_shebang detected_perl_shebang`
+       fails ("formula does not depend on Perl"): it needs Perl as a
+       runtime dependency, not `uses_from_macos "perl" => :build`. The
+       root fix is upstream, in mrbuild.
+     - mrcal builds libdogleg 0.18 from its resource with its own
+       Makefile, runs `./sample --check` in all four modes, and installs
+       it into a scratch `DESTDIR` in the build tree: mrbuild's install
+       rewrites rpaths and renames `__colon__` under all of `DESTDIR`
+       (libexec would include the venv), and refuses an empty one. Pass
+       `DIST_MAN= BIN_SOURCES=sample.c` to skip the man page and
+       `test-misc`. Then `cp_r` the library into `libexec/lib` with
+       `dereference_root: false`, and build with `-I` on the scratch
+       include and `-L`/`-Wl,-rpath` on `libexec/lib`. mrbuild keeps the
+       absolute rpath, and macOS linkage passes in CI.
+     - `Resource#stage` ignores its target when given a block
+       (`resource.rb:191-196`), so a staged tree is gone after the block.
+     - `Pathname#install` moves symlinks with the system `mv`, which on
+       this Fedora host fails across filesystems (`/var/tmp` to the
+       Cellar) on the SELinux context, as an empty `RuntimeError`.
+     - Every non-PyPI resource needs a `livecheck` (stb: `skip`), or
+       `brew update-python-resources` refuses the formula; and the
+       resources without one must be contiguous, with no comment between
+       them, or it can't rewrite them. It then puts them in alphabetical
+       order, and proposes pyyaml 6.0.4 for mrcal (not taken in #8).
+     - No `revision`: existing tap installs keep working. autoremove skips
+       formulae it can't load (`utils/autoremove.rb`), so the orphaned
+       libdogleg keg stays; `brew uninstall libdogleg mrbuild` removes
+       them. A revision would also fail `brew audit --new`.
+     - To test locally: Homebrew 7 won't install from a file path, and a
+       second tap symlinked to the worktree fails on duplicate formula
+       names, so detach this checkout at the branch, build, and switch
+       back. Uninstall the old libdogleg and mrbuild first: the old
+       keg's `dogleg.h` in the prefix hid a missing `-I`. Set
+       `HOMEBREW_NO_AUTOREMOVE=1` when uninstalling, or autoremove takes
+       the dependencies with it.
 
 Notability (30 forks, 30 watchers or 75 stars; 90/90/225 for self-submission;
 the audit fails only if all three are short, and "watchers" is GitHub's
@@ -239,6 +282,11 @@ Upstream's macOS wheel build is a working recipe for the macOS dependencies:
   (in v1.29).
   In a formula build Homebrew's pkg-config can't see the host's OpenCV 4, so
   it finds 5.
+  - opencv 5.1.0 (December 2026) renamed its libraries' sonames from `.500`
+    to `.501`. The published mrgingham 1.29 bottles link `.500`: `brew
+    test` fails with "libopencv_imgcodecs.so.500: cannot open shared
+    object file". Rebuilding fixes it (#8's bottles would); on `main` it
+    needs a `revision` bump and new bottles. Not done as of 2026-12-05.
   - `opencv5.pc` lists every module. Link with `-Wl,--as-needed` (Linux) or
     `-Wl,-dead_strip_dylibs` (macOS) to keep the five that mrgingham uses.
 - **stb** isn't in Homebrew. It's header-only, so use a pinned `resource`.
