@@ -17,7 +17,6 @@ class Vnlog < Formula
     sha256 cellar: :any, x86_64_linux:  "93203195a59a97cf3308f86d03b5035ccdf6844d5c46b875aa7682c714fa0ee4"
   end
 
-  depends_on "harryweppner/calibration/mrbuild" => :build
   depends_on "mawk"
   depends_on "moreutils"
   depends_on "numpy"
@@ -28,6 +27,17 @@ class Vnlog < Formula
   on_macos do
     # The GNUmakefile uses "define VAR =", which macOS's make 3.81 lacks
     depends_on "make" => :build
+  end
+
+  # Build-only Makefile fragments and make-pod-from-help, staged as ./mrbuild
+  resource "mrbuild" do
+    url "https://github.com/dkogan/mrbuild/archive/refs/tags/v1.22.tar.gz"
+    sha256 "a622adac0a4184dbf7374c114337f6699e1ec4691fb35ec3105f66f6aeb18fd2"
+
+    livecheck do
+      url :url
+      regex(/^v?(\d+(?:\.\d+)+)$/i)
+    end
   end
 
   resource "Text::Aligner" do
@@ -61,21 +71,23 @@ class Vnlog < Formula
   end
 
   def install
-    test_resources = ["IPC::Run", "Algorithm::Diff", "Text::Diff"]
+    # The runtime CPAN modules go in libexec; the test-only ones stay in the build tree
     ENV.prepend_create_path "PERL5LIB", libexec/"lib/perl5"
     ENV.prepend_create_path "PERL5LIB", buildpath/"testlib/lib/perl5"
-    resources.each do |r|
-      base = test_resources.include?(r.name) ? buildpath/"testlib" : libexec
-      r.stage do
-        system "perl", "Makefile.PL", "INSTALL_BASE=#{base}", "NO_PERLLOCAL=1", "NO_PACKLIST=1"
-        system "make", "install"
+    {
+      libexec             => %w[Text::Aligner Text::Table],
+      buildpath/"testlib" => %w[IPC::Run Algorithm::Diff Text::Diff],
+    }.each do |base, names|
+      names.each do |name|
+        resource(name).stage do
+          system "perl", "Makefile.PL", "INSTALL_BASE=#{base}", "NO_PERLLOCAL=1", "NO_PACKLIST=1"
+          system "make", "install"
+        end
       end
     end
 
     # Each project's choose_mrbuild.mk uses ./mrbuild if it exists
-    mrbuild = formula_opt_include("harryweppner/calibration/mrbuild")/"mrbuild"
-    (buildpath/"mrbuild").install_symlink mrbuild.children
-    (buildpath/"mrbuild").install_symlink formula_opt_bin("harryweppner/calibration/mrbuild") => "bin"
+    (buildpath/"mrbuild").install resource("mrbuild")
 
     # USE_DEBIAN_PATHS= skips mrbuild's Debian layout guesses.
     site_packages = Language::Python.site_packages(python3)
