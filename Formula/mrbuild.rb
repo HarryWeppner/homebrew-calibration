@@ -16,10 +16,10 @@ class Mrbuild < Formula
 
   bottle do
     root_url "https://github.com/HarryWeppner/homebrew-calibration/releases/download/mrbuild-1.22"
-    sha256 cellar: :any_skip_relocation, arm64_tahoe:   "2144c8fdd3da432beb8fb18d67bd3a6ae6ded2313ea46e1548ece55bfdc1e550"
-    sha256 cellar: :any_skip_relocation, arm64_sequoia: "1d9badc6277b9bfb842b95b14ab08c79f3ca66aefaafa4c426d9ecbd4cab420f"
-    sha256 cellar: :any_skip_relocation, arm64_linux:   "aefb41f8863fc34170c7622f5835e16a324a8db3b69883c7262f276ec3824194"
-    sha256 cellar: :any_skip_relocation, x86_64_linux:  "41f599c5a24c26fffea3bc3ee0442cf9d3a3d64303407f6eac5da1128e622c93"
+    sha256 cellar: :any_skip_relocation, arm64_tahoe:   "ce0c3a22dc894f895f4b34c944057bb667581520364e423a2c4bd04c2ed528e1"
+    sha256 cellar: :any_skip_relocation, arm64_sequoia: "0b01d1610f121c4bcecc998d8f363cdb135f335d104b6d01c6edde8e37cb65bb"
+    sha256 cellar: :any_skip_relocation, arm64_linux:   "b101df50fc75efe057ed3b3230f2ce534d4c24c790b4489ed363a0cf4a2f9ef4"
+    sha256 cellar: :any_skip_relocation, x86_64_linux:  "9c63a8fb57b4715cb283ef5c2ad8e6f2cd2ee1bd8eaa9b933690d87e2535fec6"
   end
 
   uses_from_macos "perl"
