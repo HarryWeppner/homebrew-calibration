@@ -119,10 +119,6 @@ class Mrcal < Formula
     sha256 "8809a4df6fe08279b39a8890669506ed3158e0617855ac9aff098fcbe772ae4c"
   end
 
-  def python3
-    "python3.15"
-  end
-
   def install
     site_packages = Language::Python.site_packages(python3)
 
@@ -192,7 +188,7 @@ class Mrcal < Formula
       VERSION=#{version}
       USE_LOCAL_STB_IMPLEMENTATION=1
       USE_DEBIAN_PATHS=
-      PYTHON_VERSION_FOR_EXTENSIONS=#{python3.delete_prefix("python")}
+      PYTHON_VERSION_FOR_EXTENSIONS=#{Language::Python.major_minor_version(python3)}
       DESTDIR=#{prefix}
       INSTALL_ROOT_LIB=/lib
       INSTALL_ROOT_BIN=/bin
