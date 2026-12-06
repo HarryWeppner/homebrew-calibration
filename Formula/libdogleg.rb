@@ -12,11 +12,10 @@ class Libdogleg < Formula
 
   bottle do
     root_url "https://github.com/HarryWeppner/homebrew-calibration/releases/download/libdogleg-0.18"
-    rebuild 2
-    sha256 cellar: :any, arm64_tahoe:   "d356a992772c480b11ab58df4f07bab57a603573cd5e881615372512bfdc2f99"
-    sha256 cellar: :any, arm64_sequoia: "9253d8918f2eb35fec752ac49a25ff98d44ccad6f55c0d06d748d544180b6479"
-    sha256 cellar: :any, arm64_linux:   "c0afdd74cf0cad5f343f445a772c2d795b96d16ea1580163878b313bbad73fcd"
-    sha256 cellar: :any, x86_64_linux:  "7b1f03899e3da85ca2a48d00042a4b9a591e6502963d59112ee76d4ee2197a92"
+    sha256 cellar: :any, arm64_tahoe:   "c8c56822224a90b88aa770a9404ccefa22ae33ead36baa9ba0b3160f54b90681"
+    sha256 cellar: :any, arm64_sequoia: "451b0bdff6a9da089c23458344d5516d06179ca5eef1ddbef607c67877812bda"
+    sha256 cellar: :any, arm64_linux:   "d14357a159b255dfd2336a70764f7e8c68e524b3a40b40fcae1c16eb999e34d9"
+    sha256 cellar: :any, x86_64_linux:  "22da2235f56bced1b69378fe53371c5d489bfe37bfa5b8ef453a408bde7d42fd"
   end
 
   depends_on "harryweppner/calibration/mrbuild" => :build
