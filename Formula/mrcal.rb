@@ -17,11 +17,11 @@ class Mrcal < Formula
 
   bottle do
     root_url "https://github.com/HarryWeppner/homebrew-calibration/releases/download/mrcal-2.5.3"
-    rebuild 1
-    sha256 cellar: :any, arm64_tahoe:   "6bbe37e3284ea88979994cb9083c0b8b4b5f812f4f7725e674e426aee54a4434"
-    sha256 cellar: :any, arm64_sequoia: "d1c21bfd9c31b3e68b250d53ac24c8a0afb8403aadbef6902b088dffc5a2470b"
-    sha256 cellar: :any, arm64_linux:   "f0e7ac414c824fcfcb42fe7ccdf144bbcd760e3633e6103ec5d9bbdd1be8b44d"
-    sha256 cellar: :any, x86_64_linux:  "561434eff2c2a60477ce3c51b32720410947adc22e21dbe0f02df151a41bac0d"
+    rebuild 2
+    sha256 cellar: :any, arm64_tahoe:   "c13e64bf1e6336ea891e0a3ce400cbbaa004c805207e3d84fbf15ed9a84c2fbb"
+    sha256 cellar: :any, arm64_sequoia: "4891b106a1ad8c256d989fd80c155e3f1b10d05a0eefc37075f939d3d969059c"
+    sha256 cellar: :any, arm64_linux:   "d4854fd3cd2d12cbc280d7f282463ce8148e9666f44f050a7fc9c2997691e2e2"
+    sha256 cellar: :any, x86_64_linux:  "c7df48dbb3b9fa7e8d1698ecc86c58683ea3b003013550f62d89d9d565de3195"
   end
 
   depends_on "cython" => :build
