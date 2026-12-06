@@ -11,11 +11,11 @@ class Vnlog < Formula
 
   bottle do
     root_url "https://github.com/HarryWeppner/homebrew-calibration/releases/download/vnlog-1.45"
-    rebuild 2
-    sha256 cellar: :any, arm64_tahoe:   "98e274b95b7f77b36a56a5266f51fe1c7f0f4f8ee85b5efaafb9542a75a32b89"
-    sha256 cellar: :any, arm64_sequoia: "e9dc5987d6532ec2fd09d3c034356eb3769f04a14c5f80737ca7f85834e38a17"
-    sha256 cellar: :any, arm64_linux:   "7becc14eb0e901f52189774948556f2d43cad5f9447a16c635720f0a9298607d"
-    sha256 cellar: :any, x86_64_linux:  "e3dbe510c184f9f5246bbaaeb3f925b8f413d50186ad2d24a9be52041d59e071"
+    rebuild 3
+    sha256 cellar: :any, arm64_tahoe:   "20fefeb03c83cf42ebc0e4ed135774b9a6188ad30fdedc7fc7874349cc5c9c65"
+    sha256 cellar: :any, arm64_sequoia: "e346620011ac186f19cdb50349a7035814d26faab3a26fb7f6452dda40f2c282"
+    sha256 cellar: :any, arm64_linux:   "1f4fdcba9394ea4ad0d35589b4e33125bfec8cca9720c51a1c1402c3ff6c6e61"
+    sha256 cellar: :any, x86_64_linux:  "61bf27f9e2ff46aa137fb4f5c7a2acbfdd28e5f5d4bc7c3b1494be1c711eefe9"
   end
 
   depends_on "harryweppner/calibration/mrbuild" => :build
