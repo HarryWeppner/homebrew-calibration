@@ -67,10 +67,6 @@ class Vnlog < Formula
     sha256 "3fc983e3140fa2580250bbcf2b52e2acbdbc5abda4374c3be78235905d8ca8eb"
   end
 
-  def python3
-    "python3.15"
-  end
-
   def install
     # The runtime CPAN modules go in libexec; the test-only ones stay in the build tree
     ENV.prepend_create_path "PERL5LIB", libexec/"lib/perl5"
@@ -106,7 +102,8 @@ class Vnlog < Formula
     make = OS.mac? ? "gmake" : "make"
     system make, *args
     # The Python parser test runs "python3" from the PATH
-    with_env(PATH: "#{formula_opt_libexec("python@3.15")}/bin:#{ENV["PATH"]}") do
+    python_bin = dep("python").opt_libexec/"bin"
+    with_env(PATH: "#{python_bin}:#{ENV["PATH"]}") do
       system make, "check", *args
     end
     system make, "install", *args
