@@ -64,10 +64,6 @@ class Mrgingham < Formula
     sha256 "caebeccc2c92d373ee3d850f45d7724cab1067e912efe8a8fa54167f5d1b4a82"
   end
 
-  def python3
-    "python3.15"
-  end
-
   def install
     # mrgingham-observe-pixel-uncertainty and the tests need numpysane and
     # gnuplotlib. The venv sees numpy, vnlog and packaging in Homebrew's
@@ -90,7 +86,7 @@ class Mrgingham < Formula
     args = %W[
       VERSION=#{version}
       USE_DEBIAN_PATHS=
-      PYTHON_VERSION_FOR_EXTENSIONS=#{python3.delete_prefix("python")}
+      PYTHON_VERSION_FOR_EXTENSIONS=#{Language::Python.major_minor_version(python3)}
       DESTDIR=#{prefix}
       INSTALL_ROOT_LIB=/lib
       INSTALL_ROOT_BIN=/bin
