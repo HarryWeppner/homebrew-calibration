@@ -9,8 +9,9 @@ README.md is the user-facing doc.
 
 ## Plan
 
-The goal (agreed with Dima, October 2026) is homebrew-core, with each project
-as its own formula, in dependency order:
+The goal (agreed with Dima, October 2026) was homebrew-core. Since
+2026-12-06 the tap is the home instead: homebrew-core declined (phase 3). Its
+five formulae, in dependency order:
 
 1. **mrbuild**: the build system, needed at build time by all the others.
 2. **libdogleg**: needs `suite-sparse`.
@@ -18,16 +19,15 @@ as its own formula, in dependency order:
 4. **mrgingham**: needs OpenCV.
 5. **mrcal**: the C library, the Python package and the `mrcal-*` tools.
 
-mrbuild and libdogleg fall short of homebrew-core's notability bar, so since
-2026-12-05 the tap has three formulae: vnlog, mrgingham and mrcal. mrbuild is
-a build-only resource in all three, and libdogleg is vendored in mrcal (phase
-3). They come back as formulae only if homebrew-core grants an exception.
+The next step is upstream's: ask Dima whether the tap should move to his
+account, so that mrcal's docs can point Mac users at it next to the pip
+wheels (see Conventions for the migration).
 
-This tap is the proving ground until then. A formula is done when:
+A formula is done when:
 
 - `brew install --build-from-source` succeeds;
-- `brew test` and `brew audit --strict --new` pass;
-- `brew linkage` is clean;
+- `brew test` and `brew audit --strict --online` pass;
+- `brew linkage --test --strict` is clean;
 - `brew test-bot` passes in CI on macOS 15 and 26 and on x86_64 and arm64 Linux.
 
 Keep the `test do` blocks quick. Upstream's full test suites belong in the
@@ -59,143 +59,87 @@ Phases:
    - Tap PR #4 (check only) proved the unpatched set before the tag: run
      41473835339 on 0cb3581a, green on all four platforms. Close it once
      the `release-tags` PR lands.
-   - Follow-up, not in the first homebrew-core PR: `mrcal-stereo --viz
+   - Follow-up: `mrcal-stereo --viz
      stereo` (pyfltk and GL_image_display). It works on Linux in a
      prototype; pyfltk 1.4.5.0 doesn't build with SWIG 4.5, and
      GL_image_display needs `-lstb` and `-lX11` fixes and probably an
      OpenGL 3.3 core context on macOS. Reported to Dima on 2026-11-03.
-2. **The tap.** Three formulae on release tarballs since 2026-12-05 (five
-   until then), CI on the full matrix. `brew audit --strict --new --online`
-   passes, and `brew update-python-resources` runs on mrgingham and mrcal.
-   Before tap PR #8 it had only ever run with `--print-only`, which returns
-   before the check that refuses non-PyPI resources without a `livecheck`
-   (mrcal's stb). The tap's audit doesn't check notability.
-3. **homebrew-core.** Submitted by Harry (not Dima: the notability bar
-   triples for the repo owner). Disclose the AI use in the PR, and answer
-   reviewers personally, per Homebrew's AI policy: don't draft replies to
-   maintainers. Non-maintainers may have one AI-assisted PR open at a time,
-   so the formulae go one PR after another. Status on 2026-11-29:
-   - #323321 (all five in one PR, 2026-11-04) is closed. SMillerDev asked
-     for separate PRs, and said that being packaged by several Linux
-     distributions waives notability.
-   - #323674 (mrbuild 1.22, 2026-11-05) is open, blocked only by the
-     notability audit (its single CI failure). SMillerDev answered the
-     distribution list with "That's Debian, Debian, Debian and 'not
-     actually part of the distro'" and suggested a personal tap. Harry
-     proposed (11-06) bundling mrbuild as a build-only resource in vnlog,
-     mrgingham and mrcal, and libdogleg in mrcal, and asked again (11-14)
-     for an exception or that. On 11-29 he posted the dependency graph
-     and argued for the standalone mrbuild formula after all (three
-     bundled copies could drift apart), as a dependency of the vnlog,
-     mrgingham and mrcal PRs, which all meet notability. No maintainer
-     reply since 11-05, though SMillerDev is active daily elsewhere; no
-     reviews, and CI still fails only the audit (Linux arm64).
-   - homebrew-core's stale workflow labels a PR after 21 days without
-     activity and closes it 7 days later; any comment or push resets it.
-     From 11-29 that's about 12-20 and 12-27. Don't rebase just to reset
-     it: there's no conflict, and it reruns CI that fails the same audit.
-   - Most new formulae are approved by others: of 83 merged in the 30 days
-     to 11-28, botantony approved 41, chenrui333 13, daeho-ro 12,
-     SMillerDev 4. chenrui333 waived notability for xwpe (#288898) because
-     other distributions ship it.
-   - Precedent: SMillerDev authored tinyframe (#318714) and dnswire
-     (#318715) on 2026-10-15 and skipped notability because Debian packages
-     them ("should be fine for us"). Their canonical Codeberg repos have 0
-     stars (the GitHub ones are archived), and Repology lists only Debian,
-     its derivatives and yacp: weaker than mrbuild. They were added because
-     the 1.8.0 autobump of `packetq` (#318473) failed on a missing
-     `libdnswire`; all three merged within two days. packetq itself came in
-     2017 (#14801, by a first-time contributor) as an 18-line formula with
-     no dependencies, and needed nothing from Homebrew until 1.8.0. So
-     the order was: notable tool first, self-contained; its new libraries
-     years later, waived as dependencies of a core formula. The same order
-     here: vnlog, mrgingham and mrcal first with mrbuild (and libdogleg)
-     bundled, then optionally mrbuild and libdogleg as formulae, in
-     tinyframe's position. 2017's review standard isn't today's, though.
-   - Stalled reviews are common. Of 184 new-formula PRs since 2026-05-01
-     that SMillerDev commented on, 12 were stale-closed after the
-     contributor answered and no maintainer came back (about 9 with the
-     ball clearly on Homebrew's side). The closest to ours: cozyvalues-gen
-     (#284648) asked chenrui333 for a notability waiver, got code review
-     from daeho-ro but no answer on the waiver, and was stale-closed; and
-     mathjax (#299582), where SMillerDev said "a resource might work just
-     as well… only a formula if users want it, or if multiple formulae
-     need it", which supports bundling until the dependents are in core.
-     workerd (#318062) asked "anything actionable?" on 11-12 and is still
-     unanswered. A reply alone doesn't bring a maintainer back; other
-     maintainers (botantony, daeho-ro, MikeMcQuaid) do join threads
-     SMillerDev started, so asking another maintainer is normal.
-   - Whom to ask (2026-11-28), one at a time, not several at once:
-     - For a notability exception: chenrui333, the only maintainer seen
-       waiving on distribution packaging (xwpe, #288898). Otherwise "feel
-       free to raise again once notability is met" (#312357), and
-       cozyvalues-gen's direct waiver request to them went unanswered.
-     - For the bundling route (no exception): botantony, the most frequent
-       new-formula approver, who approved dnswire. Strict on notability
-       (#287788, #288047, #296765), which bundling avoids.
-     - Not daeho-ro for an exception: they post a standard notability
-       rejection on many PRs (10+ since July), though they approved
-       tinyframe and dnswire and are fine for code review.
-     - For a policy question (bundling or an mrbuild formula?): p-linnane
-       wrote the shared package acceptance policy (July 2026; later edits
-       by bevanjkay). A bigger ask; only if the first answer is unsure.
-   - Bundling trade-offs: no exception needed, since vnlog, mrgingham and
-     mrcal each meet 75 stars, and `./mrbuild` is how the formulae already
-     build. But a new mrbuild release means bumping three formulae.
-   - Bundling works (2026-12-05): tap PR #8, merged and published that day,
-     made the tap three formulae, vnlog, mrgingham and mrcal, and deleted
-     the mrbuild and libdogleg formulae. test-bot run
-     47558980765 is green on all four platforms with no ignored steps:
-     each formula built from source, passed `brew linkage --test
-     --strict` from its bottle, and passed `brew test`. So vnlog can go to
-     homebrew-core self-contained. What it takes:
-     - mrbuild 1.22 is a `resource` staged as `./mrbuild`. vnlog never runs
-       `make-pod-from-help`; mrgingham and mrcal `inreplace` its shebang to
-       `#!/usr/bin/env perl`. `rewrite_shebang detected_perl_shebang`
-       fails ("formula does not depend on Perl"): it needs Perl as a
-       runtime dependency, not `uses_from_macos "perl" => :build`. The
-       root fix is upstream, in mrbuild.
-     - mrcal builds libdogleg 0.18 from its resource with its own
-       Makefile, runs `./sample --check` in all four modes, and installs
-       it into a scratch `DESTDIR` in the build tree: mrbuild's install
-       rewrites rpaths and renames `__colon__` under all of `DESTDIR`
-       (libexec would include the venv), and refuses an empty one. Pass
-       `DIST_MAN= BIN_SOURCES=sample.c` to skip the man page and
-       `test-misc`. Then `cp_r` the library into `libexec/lib` with
-       `dereference_root: false`, and build with `-I` on the scratch
-       include and `-L`/`-Wl,-rpath` on `libexec/lib`. mrbuild keeps the
-       absolute rpath, and macOS linkage passes in CI.
+2. **The tap.** Release tarballs, CI on the full matrix. Five formulae until
+   2026-12-05; three from tap PR #8 (mrbuild bundled as a resource in vnlog,
+   mrgingham and mrcal, libdogleg vendored in mrcal, to clear homebrew-core's
+   notability bar); five again from the `restore-mrbuild-libdogleg` PR, once
+   homebrew-core was off the table. `brew audit --strict --online` passes,
+   and `brew update-python-resources` runs on mrgingham and mrcal. The tap's
+   audit doesn't check notability.
+3. **homebrew-core: declined (2026-12-06).** What happened, in case it's
+   tried again:
+   - #323321 (all five in one PR, 2026-11-04): closed. SMillerDev asked for
+     separate PRs.
+   - #323674 (mrbuild 1.22, 2026-11-05): failed only the notability audit.
+     SMillerDev dismissed the distribution packaging ("Debian, Debian,
+     Debian…") and suggested a personal tap; requests for an exception went
+     unanswered for a month. Harry closed it on 12-05.
+   - #330006 (vnlog 1.45 with mrbuild bundled, plus `compatibility_version
+     1` for mawk and moreutils, 2026-12-05): CI green on macOS 15, 26 and 27
+     and both Linux architectures, notability audit included. botantony
+     suggested two code changes (Homebrew's built-in `python3`, and
+     `dep("python")`), applied in d037ef8ead5; inside an interpolation
+     `dep(...)` fails `brew style` (Homebrew/SimpleInterpolation), so it goes
+     in a variable. Then p-linnane, a Lead Maintainer and the author of the
+     package acceptance policy, closed it: "As @SMillerDev mentioned in
+     #323674, this would be better suited for your own tap. This is too
+     much to maintain for a niche piece of software." Harry asked (12-06)
+     what criteria would change that; watch for an answer.
+   - The basis is the policy's "Maintainer discretion"
+     (`docs/Package-Acceptance-Policy.md:70-74`): meeting the criteria
+     "does not guarantee acceptance", and new submissions may be held to a
+     higher standard for their maintenance cost. Notability is a floor.
+   - Demand on 2026-12-06: no upstream issue asks for Homebrew. The only
+     macOS contributors besides Harry are thatcomputerguy0101 (the January
+     2026 port; on mrgingham#4 they said they didn't need packages) and
+     andreyyudin (mrcal#66, Intel wheels). pypistats (mirrors excluded,
+     CI included) gives mrcal's macOS wheel 133 downloads from 08-22 to
+     12-05, 3.8% of the total; numpysane and gnuplotlib are about 12% macOS
+     but have other dependents. That evidence, grown, is what could reopen
+     homebrew-core.
+   - If it's tried again: Harry submits (not Dima: the notability bar
+     triples for the repo owner), discloses the AI use, and answers
+     reviewers personally, per Homebrew's AI policy, so don't draft replies
+     to maintainers. Non-maintainers may have one AI-assisted PR open at a
+     time. Bundling recipe: tap commits 068d081, 64b5e8d and 8f4e3ca. The
+     maintainer research (who approves new formulae, the tinyframe,
+     dnswire and xwpe precedents, the stale workflow, stalled reviews) is
+     in CLAUDE.md at c537fd0.
+   - Homebrew details learned on the way, still useful:
      - `Resource#stage` ignores its target when given a block
        (`resource.rb:191-196`), so a staged tree is gone after the block.
      - `Pathname#install` moves symlinks with the system `mv`, which on
        this Fedora host fails across filesystems (`/var/tmp` to the
-       Cellar) on the SELinux context, as an empty `RuntimeError`.
+       Cellar) on the SELinux context, as an empty `RuntimeError`. Use
+       `cp_r ..., dereference_root: false`.
+     - `rewrite_shebang detected_perl_shebang` needs Perl as a runtime
+       dependency ("formula does not depend on Perl" with only
+       `uses_from_macos "perl" => :build`).
      - Every non-PyPI resource needs a `livecheck` (stb: `skip`), or
        `brew update-python-resources` refuses the formula; and the
        resources without one must be contiguous, with no comment between
        them, or it can't rewrite them. It then puts them in alphabetical
-       order, and proposes pyyaml 6.0.4 for mrcal (not taken in #8).
-     - No `revision`: existing tap installs keep working. autoremove skips
-       formulae it can't load (`utils/autoremove.rb`), so the orphaned
-       libdogleg keg stays; `brew uninstall libdogleg mrbuild` removes
-       them. A revision would also fail `brew audit --new`.
-     - To test locally: Homebrew 7 won't install from a file path, and a
-       second tap symlinked to the worktree fails on duplicate formula
-       names, so detach this checkout at the branch, build, and switch
-       back. Uninstall the old libdogleg and mrbuild first: the old
-       keg's `dogleg.h` in the prefix hid a missing `-I`. Set
-       `HOMEBREW_NO_AUTOREMOVE=1` when uninstalling, or autoremove takes
-       the dependencies with it.
+       order, and proposes pyyaml 6.0.4 for mrcal (not taken yet).
+       `--print-only` returns before that check.
+     - autoremove skips formulae it can't load (`utils/autoremove.rb`), so
+       deleting a formula from the tap orphans its keg.
+     - `brew audit --new` rejects a `revision`, and `compatibility_version
+       1` must be added to a formula in the PR that gives it its first
+       dependent.
 
 Notability (30 forks, 30 watchers or 75 stars; 90/90/225 for self-submission;
 the audit fails only if all three are short, and "watchers" is GitHub's
-`subscribers_count`), 2026-11-28: mrcal 343 stars and 36 forks, vnlog 179
-stars, mrgingham 78 stars (over the line since November), libdogleg 28 stars,
-15 forks and 3 watchers, mrbuild 15 stars, 4 forks and 2 watchers. Repology
-lists libdogleg and mrbuild only in Debian, Debian derivatives and the AUR;
-vnlog is also in GNU Guix. So libdogleg and mrbuild need an exception or
-bundling. GL_image_display (for `--viz stereo`) has 2 stars, 0 forks and 1
-watcher (2026-11-03), so it waits for a follow-up PR.
+`subscribers_count`): mrcal 345 stars, 36 forks and 7 watchers (2026-12-06);
+vnlog 179 stars, mrgingham 78, libdogleg 28 stars, 15 forks and 3 watchers,
+mrbuild 15 stars, 4 forks and 2 watchers (2026-11-28). Repology lists
+libdogleg and mrbuild only in Debian, Debian derivatives and the AUR; vnlog
+is also in GNU Guix. GL_image_display (for `--viz stereo`) has 2 stars, 0
+forks and 1 watcher (2026-11-03).
 
 ## Versions, patches and sources
 
@@ -210,13 +154,15 @@ The tap's versions in December 2026, all release tags:
 
 | Source | Version | In the tap |
 |---|---|---|
-| mrbuild | v1.22 | resource in vnlog, mrgingham and mrcal |
-| libdogleg | v0.18 | resource in mrcal |
-| vnlog | v1.45 | formula |
-| mrgingham | v1.29 | formula |
+| mrbuild | v1.22 | formula, build dependency of the other four |
+| libdogleg | v0.18 | formula, dependency of mrcal |
+| vnlog | v1.45 | formula, dependency of mrgingham and mrcal |
+| mrgingham | v1.29 | formula, dependency of mrcal |
 | mrcal | v2.5.3 | formula |
 
-A new mrbuild release means bumping its resource in all three formulae.
+A new mrbuild release is one formula bump; its dependents only see it when
+they're next built. A libdogleg release that changes its ABI (`libdogleg.so.2`)
+needs a mrcal `revision` too.
 
 calibration-containers' pins date from October 2026 and are older.
 Upstream's macOS wheel build is a working recipe for the macOS dependencies:
@@ -224,19 +170,26 @@ Upstream's macOS wheel build is a working recipe for the macOS dependencies:
 
 ## Findings that shape the formulae
 
-- **mrbuild** is build-only Makefile fragments plus `make-pod-from-help`. Each
-  formula stages its release tarball as a `resource` in `./mrbuild`, which
-  every project's `choose_mrbuild.mk` checks first (newer ones also look in
-  `$(HOMEBREW_PREFIX)/include/mrbuild`). Until 2026-12-05 it was a formula
-  that installed them as Debian does, in `include/mrbuild` and `bin`.
+- **mrbuild** is build-only Makefile fragments plus `make-pod-from-help`. Its
+  formula installs them as Debian does, in `include/mrbuild` and `bin`, and
+  rewrites the script's `#!/usr/bin/perl` with `detected_perl_shebang`. Each
+  dependent symlinks them into `./mrbuild`, which every project's
+  `choose_mrbuild.mk` checks first (newer ones also look in
+  `$(HOMEBREW_PREFIX)/include/mrbuild`). From 2026-12-05 until the restore
+  PR, each formula staged mrbuild's tarball as a `resource` there instead
+  (phase 3), and had to rewrite the shebang itself with `inreplace`.
 - **Install paths.** Pass mrbuild's `INSTALL_ROOT_*` and `DESTDIR` explicitly.
   The Linux defaults guess Debian or Fedora layouts (`USRLIB`).
   - Set `INSTALL_ROOT_PY3_MODULES`. mrbuild up to v1.21 took
     `PY3_MODULE_PATH` from `distutils`, which Python 3.12+ lacks; v1.22
     falls back to `sysconfig` (eeba340).
-  - mrcal does `#include <dogleg.h>`, so its build gets `-I` on the include
-    directory of libdogleg's scratch install root (`INSTALL_ROOT_INCLUDE`);
-    only the library is installed (phase 3).
+  - mrcal does `#include <dogleg.h>`, which superenv finds in the libdogleg
+    formula's `include`. When libdogleg was vendored, mrcal installed it
+    into a scratch `DESTDIR` (mrbuild's install rewrites rpaths and renames
+    `__colon__` under all of `DESTDIR`, and refuses an empty one), copied
+    the library into `libexec/lib`, and passed `-I`, `-L` and `-Wl,-rpath`
+    by hand; an installed libdogleg keg's header in the prefix hid a
+    missing `-I` then.
   - Pass `VERSION=#{version}`: mrbuild reads the version from git or
     `debian/changelog`, and a release tarball has neither.
   - Pass `USE_DEBIAN_PATHS=` (empty). It stops mrbuild calling
@@ -365,10 +318,19 @@ Upstream's macOS wheel build is a working recipe for the macOS dependencies:
   Python.
 - **livecheck.** With no `livecheck` block, livecheck matches every git tag.
   mrcal's `2023-07-26--triangulated-features-merged` tag then sorts as newer
-  than 2.5.2, so autobump would open bogus PRs. mrgingham and mrcal restrict
-  livecheck to `vX.Y[.Z]` tags, as do the bundled mrbuild and libdogleg
-  resources. All three formulae use tag URLs now, so autobump can bump them. Its PRs fail with "HOMEBREW_GITHUB_API_TOKEN
-  credentials do not have sufficient scope" (cause unconfirmed).
+  than 2.5.2, so autobump would open bogus PRs. mrbuild, libdogleg, mrgingham
+  and mrcal restrict livecheck to `vX.Y[.Z]` tags. All five formulae use tag
+  URLs, so autobump can bump them. Its PRs fail with
+  "HOMEBREW_GITHUB_API_TOKEN credentials do not have sufficient scope" (cause
+  unconfirmed).
+- **Python.** Use Homebrew's built-in `Formula#python3` (`formula.rb:977`),
+  not a formula's own `def python3`. It's a `Pathname` to the one
+  `python@3.x` dependency, so the extensions' version comes from
+  `Language::Python.major_minor_version(python3)`. `dep("python")`
+  (`formula.rb:964`) finds that dependency without naming its version.
+- **Formula names.** Dependencies within the tap are qualified
+  (`harryweppner/calibration/vnlog`), so they can't resolve to a formula of
+  the same name in another tap.
 - **mrcal's tests.** `make test-nosampling` takes about a minute, so the
   build runs it. It needs zsh (a build dependency on Linux).
   `test-optimizer-callback.py` fails on master, after its regularization
@@ -390,9 +352,9 @@ Upstream's macOS wheel build is a working recipe for the macOS dependencies:
 - **mrcal runs `mrgingham` and `vnl-filter`** as commands (corner finding in
   `calibration.py`, `mrcal-is-within-valid-intrinsics-region`), so it depends
   on both formulae.
-- **Alternative:** mrcal's pip wheels already cover Apple Silicon Macs (with
-  vnlog and gnuplot), but have no mrgingham. A tap with just mrgingham and
-  vnlog, used alongside `pip install mrcal`, is a cheaper fallback.
+- **pip:** mrcal's wheels (Linux x86_64, macOS 14+ arm64) cover Apple Silicon
+  Macs, with vnlog and gnuplot, but have no mrgingham. The tap is what gives
+  Mac users mrgingham.
 
 ## Local development
 
@@ -434,9 +396,18 @@ brew linkage harryweppner/calibration/NAME
   2026-10-28 that crashed an install in its "fix install linkage" step.
 - To work on another branch while the tap checkout stays on `main` (for
   installs), use a `git worktree`; `brew style` takes file paths.
+- To build a branch: Homebrew 7 won't install from a file path, and a second
+  tap symlinked to the worktree fails on duplicate formula names, so detach
+  this checkout at the branch (`git switch --detach BRANCH`), build, and
+  switch back. Use `brew reinstall --build-from-source`: on an installed
+  formula, `brew install` says "already installed and up-to-date" and exits
+  0 without building. Set `HOMEBREW_NO_AUTOREMOVE=1` when uninstalling, or
+  autoremove takes the dependencies with it.
+- homebrew/core is tapped here in full (for #330006), with Harry's fork as
+  the remote `fork` and the branch `vnlog`. Keep its checkout on `main`.
 - macOS can't be tested locally. Open a PR: `.github/workflows/tests.yml`
   runs `brew test-bot` on GitHub's macOS and Linux runners (about 25
-  minutes for all three formulae, on 2026-12-05). test-bot only builds
+  minutes for vnlog, mrgingham and mrcal, on 2026-12-05). test-bot only builds
   formulae that a PR changes. On a platform where a formula has no bottle
   yet, test-bot ignores its failed build and the job still shows green ("1
   failed step ignored!"), so check the job's annotations, not just the check
@@ -451,8 +422,8 @@ brew linkage harryweppner/calibration/NAME
   1. `gh workflow run publish.yml -f pull_request=N` (uploads the bottles).
   2. `HOMEBREW_GITHUB_API_TOKEN=$(gh auth token) brew pr-pull --no-upload
      --tap=harryweppner/calibration N` applies the PR's commits on `main`.
-     On 2026-12-05 it stopped there, without an error and without the
-     bottle commits.
+     For #8 and #9 (2026-12-05 and 12-06) it stopped there, without an
+     error and without the bottle commits.
   3. If so: `gh run download <tests.yml run id>` and, per formula, `brew
      bottle --merge --write <its four .bottle.json>`, which commits "NAME:
      update VERSION bottle.".
@@ -469,5 +440,5 @@ brew linkage harryweppner/calibration/NAME
   `mrbuild`, `libdogleg`, `vnlog`, `mrgingham` and `mrcal`. The formula
   carries them as patches until upstream merges them.
 - The GitHub remote is `HarryWeppner/homebrew-calibration`, public. It's a
-  temporary demonstration until upstream hosts the tap; then leave a
+  stopgap until upstream hosts the tap (the plan's next step); then leave a
   `tap_migrations.json` pointing at the new tap before archiving or deleting.
