@@ -17,11 +17,11 @@ class Mrgingham < Formula
 
   bottle do
     root_url "https://github.com/HarryWeppner/homebrew-calibration/releases/download/mrgingham-1.29"
-    rebuild 1
-    sha256 cellar: :any, arm64_tahoe:   "d19c436d06ce079a6541d4f7a6c34e9509031f931442e9a239f58ac1409a487a"
-    sha256 cellar: :any, arm64_sequoia: "c7579bbe2b5c2ec12c20a461ed62356fc680249ffff624fffa638b04f5869f53"
-    sha256 cellar: :any, arm64_linux:   "d60b42480da98897a59dbde048c34b122eb11a2e4b80026dd34e927313f143e4"
-    sha256 cellar: :any, x86_64_linux:  "167144129c33bb77b52d45a0caecd9d84b727683092b178717548776068bdcf4"
+    rebuild 2
+    sha256 cellar: :any, arm64_tahoe:   "e597280fb83ba8e7e6697c547cde25b08bc1a4c1aa02df2a1035237eb02a64fd"
+    sha256 cellar: :any, arm64_sequoia: "a4e550440ab2b4ae3fbd2d585217c484733b25977658fb0f93b7d38019a64b98"
+    sha256 cellar: :any, arm64_linux:   "dd4a38e85df099f84989bd8ff8e9536e5f15cd1013eb59bc6f2d7ad6fd7d240a"
+    sha256 cellar: :any, x86_64_linux:  "acb1f5121622fbf8cedde828d426e09a299c4f85a9ca04a7e83a8f26e44ba7a2"
   end
 
   depends_on "pkgconf" => :build
