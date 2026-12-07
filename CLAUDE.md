@@ -67,7 +67,7 @@ Phases:
 2. **The tap.** Release tarballs, CI on the full matrix. Five formulae until
    2026-12-05; three from tap PR #8 (mrbuild bundled as a resource in vnlog,
    mrgingham and mrcal, libdogleg vendored in mrcal, to clear homebrew-core's
-   notability bar); five again from the `restore-mrbuild-libdogleg` PR, once
+   notability bar); five again from tap PR #10 (2026-12-06), once
    homebrew-core was off the table. `brew audit --strict --online` passes,
    and `brew update-python-resources` runs on mrgingham and mrcal. The tap's
    audit doesn't check notability.
@@ -320,9 +320,17 @@ Upstream's macOS wheel build is a working recipe for the macOS dependencies:
   mrcal's `2023-07-26--triangulated-features-merged` tag then sorts as newer
   than 2.5.2, so autobump would open bogus PRs. mrbuild, libdogleg, mrgingham
   and mrcal restrict livecheck to `vX.Y[.Z]` tags. All five formulae use tag
-  URLs, so autobump can bump them. Its PRs fail with
-  "HOMEBREW_GITHUB_API_TOKEN credentials do not have sufficient scope" (cause
-  unconfirmed).
+  URLs, so autobump can bump them. Until 2026-12-07 it pushed its branch but
+  couldn't open the PR: "GitHub Actions is not permitted to create or approve
+  pull requests" (run 41356382715). The repository setting "Allow GitHub
+  Actions to create and approve pull requests" is now on
+  (`can_approve_pull_request_reviews`). GitHub starts no workflows for a PR
+  opened with the built-in token, so test-bot won't run on an autobump PR:
+  close and reopen it, or give the bump workflow a personal access token.
+  The "credentials do not have sufficient scope" warning printed before that
+  error is a red herring: Homebrew prints it after any failed API call when
+  the token lacks the `repo` scope (`utils/github/api.rb:269-290`), and the
+  built-in token has no OAuth scopes. Read the error after it.
 - **Python.** Use Homebrew's built-in `Formula#python3` (`formula.rb:977`),
   not a formula's own `def python3`. It's a `Pathname` to the one
   `python@3.x` dependency, so the extensions' version comes from
@@ -420,10 +428,17 @@ brew linkage harryweppner/calibration/NAME
   releases, then fails at its push. Finish locally, as on 2026-12-05 for
   #8:
   1. `gh workflow run publish.yml -f pull_request=N` (uploads the bottles).
+     If it fails at "Pull bottles" with `ReleaseAsset already_exists`, a
+     release already has a file of the same name. test-bot numbers the
+     bottles of a formula the PR adds `rebuild 0`, ignoring its bottle
+     block, so re-adding a removed formula (#10: mrbuild 1.22 and
+     libdogleg 0.18) collides with its old bottles. Check that they're
+     superseded, delete those assets with `gh release delete-asset`, and
+     rerun.
   2. `HOMEBREW_GITHUB_API_TOKEN=$(gh auth token) brew pr-pull --no-upload
      --tap=harryweppner/calibration N` applies the PR's commits on `main`.
-     For #8 and #9 (2026-12-05 and 12-06) it stopped there, without an
-     error and without the bottle commits.
+     For #8, #9 and #10 (2026-12-05 and 12-06) it stopped there, without
+     an error and without the bottle commits.
   3. If so: `gh run download <tests.yml run id>` and, per formula, `brew
      bottle --merge --write <its four .bottle.json>`, which commits "NAME:
      update VERSION bottle.".
